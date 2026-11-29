@@ -16,6 +16,7 @@ import { ScreenShell } from '@/components/screen-shell';
 import { CHAPTERS, TOTAL_VERSES, getLoadedCount, getVersesForChapter } from '@/data';
 import { FontFamily, Layout, Radius, Space } from '@/constants/theme';
 import { useReadingTheme } from '@/hooks/use-reading-theme';
+import { useT } from '@/i18n';
 import { tapFeedback } from '@/lib/haptics';
 import { useLibrary } from '@/store/library';
 
@@ -27,6 +28,7 @@ export default function ChaptersScreen() {
   const router = useRouter();
   const { colors } = useReadingTheme();
   const { width } = useWindowDimensions();
+  const t = useT();
 
   const [query, setQuery] = useState('');
   const [expanded, setExpanded] = useState<number[]>([1]);
@@ -71,8 +73,8 @@ export default function ChaptersScreen() {
 
   return (
     <ScreenShell
-      title="Chapters"
-      subtitle={`${CHAPTERS.length} chapters · ${TOTAL_VERSES} verses`}
+      title={t('chapters.title')}
+      subtitle={t('home.subtitle', { chapters: CHAPTERS.length, verses: TOTAL_VERSES })}
       variant="plain"
       headerExtra={
         <View
@@ -81,7 +83,7 @@ export default function ChaptersScreen() {
           <TextInput
             value={query}
             onChangeText={setQuery}
-            placeholder="Search chapters, themes…"
+            placeholder={t('chapters.searchPlaceholder')}
             placeholderTextColor={colors.textTertiary}
             style={[styles.searchInput, { color: colors.text }]}
             autoCorrect={false}
@@ -107,7 +109,7 @@ export default function ChaptersScreen() {
         keyboardShouldPersistTaps="handled"
         ListEmptyComponent={
           <Text style={[styles.empty, { color: colors.textSecondary }]}>
-            No chapter matches “{query.trim()}”.
+            {t('chapters.emptySearch', { query: query.trim() })}
           </Text>
         }
         renderItem={({ item: chapter }) => {
@@ -147,7 +149,7 @@ export default function ChaptersScreen() {
                 </View>
 
                 <Text style={[styles.count, { color: colors.textTertiary }]}>
-                  {readCount}/{chapter.verseCount} read
+                  {t('chapters.readRatio', { read: readCount, total: chapter.verseCount })}
                 </Text>
                 <Ionicons
                   name={isOpen ? 'chevron-up' : 'chevron-down'}
@@ -185,7 +187,9 @@ export default function ChaptersScreen() {
                           opacity: pressed ? 0.6 : 1,
                         },
                       ]}>
-                      <Text style={[styles.chipIntro, { color: colors.accent }]}>Intro</Text>
+                      <Text style={[styles.chipIntro, { color: colors.accent }]}>
+                        {t('chapters.intro')}
+                      </Text>
                     </Pressable>
 
                     {Array.from({ length: chapter.verseCount }, (_, index) => index + 1).map(
@@ -253,7 +257,7 @@ export default function ChaptersScreen() {
 
                   <Text style={[styles.bodyNote, { color: colors.textTertiary }]}>
                     {loaded < chapter.verseCount
-                      ? `${loaded} of ${chapter.verseCount} verses bundled · dimmed chips arrive with the corpus import`
+                      ? t('chapters.bundledNote', { loaded, total: chapter.verseCount })
                       : chapter.summary}
                   </Text>
                 </View>

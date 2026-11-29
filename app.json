@@ -21,10 +21,24 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "googleServicesFile": "./google-services.json"
+      "googleServicesFile": "./google-services.json",
+      "versionCode": 1,
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "data": [
+            {
+              "scheme": "https",
+              "host": "karthikreddy1005.github.io",
+              "pathPrefix": "/gitareader"
+            }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ]
     },
     "web": {
-      "output": "server",
+      "output": "single",
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
@@ -47,7 +61,50 @@
       ],
       "@react-native-firebase/app",
       "@react-native-firebase/analytics",
-      "@react-native-firebase/crashlytics"
+      "@react-native-firebase/crashlytics",
+      "./plugins/with-release-signing",
+      [
+        "expo-localization",
+        {
+          "supportsRTL": false,
+          "allowDynamicLocaleChangesAndroid": true,
+          "supportedLocales": ["en", "hi", "bn", "ta", "te", "mr", "gu", "kn", "ml", "pa"]
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#3D63F0",
+          "defaultChannel": "daily-shloka",
+          "enableRemoteNotifications": false
+        }
+      ],
+      [
+        "expo-widgets",
+        {
+          "enableAndroid": true,
+          "widgets": [
+            {
+              "name": "ShlokaWidget",
+              "displayName": "Shloka of the Day",
+              "description": "Daily Bhagavad Gita verse and reading goal streak.",
+              "supportedFamilies": ["systemSmall", "systemMedium"],
+              "android": {
+                "minWidth": 250,
+                "minHeight": 110,
+                "targetCellWidth": 4,
+                "targetCellHeight": 2,
+                "resizeMode": "both",
+                "initialLayout": "./src/widgets/shloka-widget.tsx"
+              },
+              "ios": {
+                "supportedFamilies": ["systemSmall", "systemMedium"],
+                "initialLayout": "./src/widgets/shloka-widget.ios.tsx"
+              }
+            }
+          ]
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

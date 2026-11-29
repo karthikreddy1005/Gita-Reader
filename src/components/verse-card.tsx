@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import {
   HIGHLIGHT_LABELS,
@@ -11,7 +11,9 @@ import { FontFamily, Radius, Space } from '@/constants/theme';
 import type { Verse } from '@/data';
 import { resolveTranslation } from '@/data';
 import { useReadingTheme } from '@/hooks/use-reading-theme';
+import { useT } from '@/i18n';
 import { successFeedback, tapFeedback } from '@/lib/haptics';
+import { shareVerse } from '@/lib/share';
 import { useLibrary } from '@/store/library';
 import { useSettings } from '@/store/settings';
 
@@ -23,9 +25,11 @@ type Props = {
 
 export function VerseCard({ verse, showMeta = true }: Props) {
   const { colors, scale } = useReadingTheme();
+  const t = useT();
 
   const translationId = useSettings((state) => state.translationId);
   const scriptMode = useSettings((state) => state.scriptMode);
+  const appLanguage = useSettings((state) => state.appLanguage);
 
   const highlight = useLibrary((state) => state.highlights[verse.ref]);
   const isBookmarked = useLibrary((state) => Boolean(state.bookmarks[verse.ref]));
@@ -49,10 +53,11 @@ export function VerseCard({ verse, showMeta = true }: Props) {
 
   const onShare = () => {
     tapFeedback();
-    const lines = [`${verse.devanagari}`, '', verse.iast];
-    if (translation) lines.push('', translation.text);
-    lines.push('', `— Bhagavad Gita ${verse.ref}`);
-    Share.share({ message: lines.join('\n') }).catch(() => {});
+    shareVerse({
+      verse,
+      translationText: translation?.text,
+      language: appLanguage,
+    }).catch(() => {});
   };
 
   return (
@@ -79,7 +84,7 @@ export function VerseCard({ verse, showMeta = true }: Props) {
           <Pressable
             testID={`bookmark-${verse.ref}`}
             accessibilityRole="button"
-            accessibilityLabel={isBookmarked ? 'Remove bookmark' : 'Bookmark verse'}
+            accessibilityLabel={isBookmarked ? t('verse.bookmarkRemove') : t('verse.bookmarkAdd')}
             hitSlop={10}
             onPress={() => {
               tapFeedback();
@@ -95,7 +100,7 @@ export function VerseCard({ verse, showMeta = true }: Props) {
 
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Share verse"
+            accessibilityLabel={t('verse.share')}
             hitSlop={10}
             onPress={onShare}
             style={({ pressed }) => [styles.iconButton, { opacity: pressed ? 0.5 : 1 }]}>
@@ -149,7 +154,7 @@ export function VerseCard({ verse, showMeta = true }: Props) {
           {showMeta ? (
             <Text style={[styles.meta, { color: colors.textTertiary }]}>
               {translation.isFallback
-                ? `${translation.label} · requested edition not loaded for this verse`
+                ? t('verse.fallbackNote', { label: translation.label })
                 : translation.label}
             </Text>
           ) : null}
@@ -158,7 +163,9 @@ export function VerseCard({ verse, showMeta = true }: Props) {
 
       {paletteOpen ? (
         <View style={[styles.palette, { borderTopColor: colors.hairline }]}>
-          <Text style={[styles.paletteLabel, { color: colors.textTertiary }]}>Highlight</Text>
+          <Text style={[styles.paletteLabel, { color: colors.textTertiary }]}>
+            {t('verse.highlight')}
+          </Text>
           <View style={styles.swatches}>
             {HIGHLIGHT_ORDER.map((color) => {
               const active = highlight?.color === color;

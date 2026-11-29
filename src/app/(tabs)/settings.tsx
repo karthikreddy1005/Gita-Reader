@@ -1,11 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import {
   AppLanguageSheet,
+  DailyGoalSheet,
+  ReminderSheet,
   ScriptSheet,
   TextSizeSheet,
   ThemeSheet,
@@ -18,21 +20,35 @@ import { getTheme } from '@/constants/reading-themes';
 import { getAppLanguage, getTextSize, getTranslation } from '@/constants/settings-options';
 import { FontFamily, Radius, Space } from '@/constants/theme';
 import { useReadingTheme } from '@/hooks/use-reading-theme';
+import { formatTime12h, useT } from '@/i18n';
 import { showPrivacyOptions, useAdsReady } from '@/lib/ads';
+import { getStreakInfo } from '@/lib/habits';
 import { tapFeedback } from '@/lib/haptics';
+import { ensureNotificationPermission, syncLockScreenShloka } from '@/lib/notifications';
+import { shareApp } from '@/lib/share';
 import { useLibrary } from '@/store/library';
 import { useSettings } from '@/store/settings';
 
-type SheetName = 'theme' | 'textSize' | 'translation' | 'script' | 'language' | null;
+type SheetName =
+  | 'goal'
+  | 'reminder'
+  | 'theme'
+  | 'textSize'
+  | 'translation'
+  | 'script'
+  | 'language'
+  | null;
 
 export default function SettingsScreen() {
   const router = useRouter();
   const { colors } = useReadingTheme();
   const contentPadding = useScreenContentPadding(true);
+  const t = useT();
 
   const settings = useSettings();
   const privacyOptionsRequired = useAdsReady((state) => state.privacyOptionsRequired);
   const resetLibrary = useLibrary((state) => state.reset);
+  const dailyReads = useLibrary((state) => state.dailyReads);
   const readCount = useLibrary((state) => Object.keys(state.read).length);
   const highlightCount = useLibrary((state) => Object.keys(state.highlights).length);
   const bookmarkCount = useLibrary((state) => Object.keys(state.bookmarks).length);
@@ -43,12 +59,35 @@ export default function SettingsScreen() {
   const textSize = getTextSize(settings.textSizeId);
   const translation = getTranslation(settings.translationId);
   const appLanguage = getAppLanguage(settings.appLanguage);
+  const streak = useMemo(
+    () => getStreakInfo(dailyReads, settings.dailyGoal),
+    [dailyReads, settings.dailyGoal]
+  );
 
   const scriptLabel =
     settings.scriptMode === 'both' ? 'द+A' : settings.scriptMode === 'iast' ? 'IAST' : 'देव';
 
+  const onToggleLockScreenShloka = async () => {
+    const next = !settings.lockScreenVerseEnabled;
+    if (next) {
+      const granted = await ensureNotificationPermission();
+      if (!granted) {
+        Alert.alert(t('sheet.reminderPermissionTitle'), t('sheet.reminderPermissionBody'));
+        return;
+      }
+    }
+    settings.setLockScreenVerseEnabled(next);
+    await syncLockScreenShloka({
+      enabled: next,
+      language: settings.appLanguage,
+      translationId: settings.translationId,
+      dailyGoal: settings.dailyGoal,
+      dailyReads,
+    });
+  };
+
   return (
-    <ScreenShell title="Settings" subtitle="Reading, language and study preferences">
+    <ScreenShell title={t('settings.title')} subtitle={t('settings.subtitle')}>
       <ScrollView
         contentContainerStyle={[styles.content, contentPadding]}
         showsVerticalScrollIndicator={false}>
@@ -59,9 +98,15 @@ export default function SettingsScreen() {
             <Text style={[styles.avatarLetter, { color: colors.accent }]}>गी</Text>
           </View>
           <View style={styles.profileText}>
-            <Text style={[styles.profileName, { color: colors.text }]}>Reader</Text>
+            <Text style={[styles.profileName, { color: colors.text }]}>
+              {t('settings.readerName')}
+            </Text>
             <Text style={[styles.profileMeta, { color: colors.textSecondary }]}>
-              {readCount} verses read · {highlightCount} highlights · {bookmarkCount} saved
+              {t('settings.profileMeta', {
+                read: readCount,
+                highlights: highlightCount,
+                bookmarks: bookmarkCount,
+              })}
             </Text>
           </View>
         </View>
@@ -88,62 +133,129 @@ export default function SettingsScreen() {
           <View style={styles.premiumText}>
             <View style={styles.premiumTitleRow}>
               <Text style={[styles.premiumTitle, { color: colors.text }]}>
-                {settings.isPremium ? 'Premium Active' : 'Unlock Premium'}
+                {settings.isPremium ? t('settings.premiumActive') : t('settings.unlockPremium')}
               </Text>
               <View style={[styles.proBadge, { backgroundColor: colors.gold }]}>
                 <Text style={[styles.proBadgeText, { color: '#1A1206' }]}>PRO</Text>
               </View>
             </View>
             <Text style={[styles.premiumSubtitle, { color: colors.textSecondary }]}>
-              {settings.isPremium
-                ? 'Thank you for supporting the app'
-                : 'Ad-free, offline translations & study tools'}
+              {settings.isPremium ? t('settings.premiumThanks') : t('settings.premiumPitch')}
             </Text>
           </View>
 
           <Ionicons name="chevron-forward" size={17} color={colors.gold} />
         </Pressable>
 
+        {/* Habits & Notifications ------------------------------------------ */}
+        <SectionLabel>{t('settings.sectionHabits')}</SectionLabel>
+        <SettingsGroup>
+          <SettingsRow
+            icon="flame-outline"
+            title={t('settings.dailyGoalTitle')}
+            subtitle={t('settings.dailyGoalSubtitle', {
+              verses: settings.dailyGoal,
+              streak: streak.currentStreak,
+            })}
+            value={t('settings.dailyGoalValue', { verses: settings.dailyGoal })}
+            onPress={() => setSheet('goal')}
+          />
+          <SettingsRow
+            icon="notifications-outline"
+            title={t('settings.reminderTitle')}
+            subtitle={
+              settings.reminderEnabled
+                ? t('settings.reminderSubtitleOn', {
+                    time: formatTime12h(settings.reminderHour, settings.reminderMinute),
+                  })
+                : t('settings.reminderSubtitleOff')
+            }
+            value={
+              settings.reminderEnabled
+                ? formatTime12h(settings.reminderHour, settings.reminderMinute)
+                : t('common.off')
+            }
+            onPress={() => setSheet('reminder')}
+          />
+          {Platform.OS === 'android' ? (
+            <SettingsRow
+              icon="phone-portrait-outline"
+              title={t('settings.lockScreenTitle')}
+              subtitle={
+                settings.lockScreenVerseEnabled
+                  ? t('settings.lockScreenSubtitleOn')
+                  : t('settings.lockScreenSubtitleOff')
+              }
+              value={settings.lockScreenVerseEnabled ? t('common.on') : t('common.off')}
+              showChevron={false}
+              onPress={() => {
+                onToggleLockScreenShloka().catch(() => {});
+              }}
+            />
+          ) : null}
+          <SettingsRow
+            icon="apps-outline"
+            title={t('settings.widgetTitle')}
+            subtitle={t('settings.widgetSubtitle')}
+            onPress={() => Alert.alert(t('sheet.widgetGuideTitle'), t('sheet.widgetGuideBody'))}
+          />
+          <SettingsRow
+            icon="share-social-outline"
+            title={t('share.appTitle')}
+            subtitle={t('share.appSubtitle')}
+            last
+            onPress={() => {
+              shareApp({
+                language: settings.appLanguage,
+                streakDays: streak.currentStreak,
+                source: 'settings',
+              }).catch(() => {});
+            }}
+          />
+        </SettingsGroup>
+
         {/* Settings -------------------------------------------------------- */}
-        <SectionLabel>Settings & Info</SectionLabel>
+        <View style={styles.sectionGap}>
+          <SectionLabel>{t('settings.sectionReading')}</SectionLabel>
+        </View>
         <SettingsGroup>
           <SettingsRow
             icon="bookmark-outline"
-            title="Saved Verses & Highlights"
-            subtitle={`${highlightCount + bookmarkCount} items`}
+            title={t('settings.savedTitle')}
+            subtitle={t('settings.savedSubtitle', { count: highlightCount + bookmarkCount })}
             onPress={() => router.push('/highlights')}
           />
           <SettingsRow
             icon="color-palette-outline"
-            title="Theme & Colors"
-            subtitle={theme.isLight ? 'Light reading surface' : 'Low-light reading surface'}
+            title={t('settings.themeTitle')}
+            subtitle={theme.isLight ? t('settings.themeLight') : t('settings.themeDark')}
             value={theme.name.split(' / ')[0]}
             onPress={() => setSheet('theme')}
           />
           <SettingsRow
             icon="language-outline"
-            title="Translation"
+            title={t('settings.translationTitle')}
             subtitle={translation.name}
             value={translation.badge}
             onPress={() => setSheet('translation')}
           />
           <SettingsRow
             icon="text-outline"
-            title="Script"
-            subtitle="How Sanskrit is displayed"
+            title={t('settings.scriptTitle')}
+            subtitle={t('settings.scriptSubtitle')}
             value={scriptLabel}
             onPress={() => setSheet('script')}
           />
           <SettingsRow
             icon="globe-outline"
-            title="App Language"
-            subtitle={appLanguage.name}
+            title={t('settings.languageTitle')}
+            subtitle={appLanguage.nativeName}
             value={appLanguage.code}
             onPress={() => setSheet('language')}
           />
           <SettingsRow
             icon="resize-outline"
-            title="Text Size"
+            title={t('settings.textSizeTitle')}
             subtitle={textSize.subtitle}
             value={textSize.name.split(' ')[0]}
             onPress={() => setSheet('textSize')}
@@ -151,8 +263,8 @@ export default function SettingsScreen() {
           {privacyOptionsRequired ? (
             <SettingsRow
               icon="shield-checkmark-outline"
-              title="Privacy Settings"
-              subtitle="Review or change your ad consent"
+              title={t('settings.privacyTitle')}
+              subtitle={t('settings.privacySubtitle')}
               onPress={() => {
                 showPrivacyOptions().catch(() => {});
               }}
@@ -160,36 +272,34 @@ export default function SettingsScreen() {
           ) : null}
           <SettingsRow
             icon="analytics-outline"
-            title="Usage & Crash Data"
-            subtitle="Anonymous, helps us fix problems"
-            value={settings.analyticsEnabled ? 'On' : 'Off'}
+            title={t('settings.analyticsTitle')}
+            subtitle={t('settings.analyticsSubtitle')}
+            value={settings.analyticsEnabled ? t('common.on') : t('common.off')}
             onPress={() => settings.setAnalyticsEnabled(!settings.analyticsEnabled)}
           />
           <SettingsRow
             icon="star-outline"
-            title="Rate App"
+            title={t('settings.rateTitle')}
             last
-            onPress={() =>
-              Alert.alert('Rate App', 'Store review prompts arrive once the app is published.')
-            }
+            onPress={() => Alert.alert(t('settings.rateTitle'), t('settings.rateMessage'))}
           />
         </SettingsGroup>
 
         {/* Content --------------------------------------------------------- */}
         <View style={styles.sectionGap}>
-          <SectionLabel>Content</SectionLabel>
+          <SectionLabel>{t('settings.sectionContent')}</SectionLabel>
         </View>
         <SettingsGroup>
           <SettingsRow
             icon="library-outline"
-            title="Corpus"
-            subtitle={`${VERSES.length} of ${TOTAL_VERSES} verses bundled`}
+            title={t('settings.corpusTitle')}
+            subtitle={t('settings.corpusSubtitle', { loaded: VERSES.length, total: TOTAL_VERSES })}
             showChevron={false}
           />
           <SettingsRow
             icon="list-outline"
-            title="Chapters"
-            subtitle={`${CHAPTERS.length} chapters`}
+            title={t('settings.chaptersTitle')}
+            subtitle={t('settings.chaptersSubtitle', { count: CHAPTERS.length })}
             showChevron={false}
             last
           />
@@ -197,31 +307,27 @@ export default function SettingsScreen() {
 
         {/* Local data ------------------------------------------------------ */}
         <View style={styles.sectionGap}>
-          <SectionLabel>This Device</SectionLabel>
+          <SectionLabel>{t('settings.sectionDevice')}</SectionLabel>
         </View>
         <SettingsGroup>
           <SettingsRow
             icon="trash-outline"
-            title="Clear Reading Data"
-            subtitle="Highlights, bookmarks and progress"
+            title={t('settings.clearTitle')}
+            subtitle={t('settings.clearSubtitle')}
             showChevron={false}
             last
             onPress={() =>
-              Alert.alert(
-                'Clear reading data?',
-                'This removes every highlight, bookmark and progress mark stored on this device. It cannot be undone.',
-                [
-                  { text: 'Cancel', style: 'cancel' },
-                  {
-                    text: 'Clear',
-                    style: 'destructive',
-                    onPress: () => {
-                      resetLibrary();
-                      Alert.alert('Cleared', 'Your local reading data has been removed.');
-                    },
+              Alert.alert(t('settings.clearConfirmTitle'), t('settings.clearConfirmBody'), [
+                { text: t('common.cancel'), style: 'cancel' },
+                {
+                  text: t('settings.clearConfirmButton'),
+                  style: 'destructive',
+                  onPress: () => {
+                    resetLibrary();
+                    Alert.alert(t('settings.clearedTitle'), t('settings.clearedBody'));
                   },
-                ]
-              )
+                },
+              ])
             }
           />
         </SettingsGroup>
@@ -231,6 +337,8 @@ export default function SettingsScreen() {
         </Text>
       </ScrollView>
 
+      <DailyGoalSheet visible={sheet === 'goal'} onClose={() => setSheet(null)} />
+      <ReminderSheet visible={sheet === 'reminder'} onClose={() => setSheet(null)} />
       <ThemeSheet visible={sheet === 'theme'} onClose={() => setSheet(null)} />
       <TextSizeSheet visible={sheet === 'textSize'} onClose={() => setSheet(null)} />
       <TranslationSheet visible={sheet === 'translation'} onClose={() => setSheet(null)} />

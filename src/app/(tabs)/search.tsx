@@ -7,6 +7,7 @@ import { ScreenShell } from '@/components/screen-shell';
 import { CHAPTERS, getChapter, getVerse, searchVerses } from '@/data';
 import { FontFamily, Layout, Radius, Space } from '@/constants/theme';
 import { useReadingTheme } from '@/hooks/use-reading-theme';
+import { useT } from '@/i18n';
 import { tapFeedback } from '@/lib/haptics';
 
 const POPULAR_REFS = ['2.47', '2.20', '4.7', '12.13', '18.66'];
@@ -14,6 +15,7 @@ const POPULAR_REFS = ['2.47', '2.20', '4.7', '12.13', '18.66'];
 export default function SearchScreen() {
   const router = useRouter();
   const { colors, scale } = useReadingTheme();
+  const t = useT();
   const [query, setQuery] = useState('');
 
   const results = useMemo(() => searchVerses(query, 40), [query]);
@@ -48,8 +50,8 @@ export default function SearchScreen() {
 
   return (
     <ScreenShell
-      title="Search"
-      subtitle="Search Sanskrit, transliteration or translation"
+      title={t('search.title')}
+      subtitle={t('search.subtitle')}
       variant="plain"
       headerExtra={
         <View
@@ -58,7 +60,7 @@ export default function SearchScreen() {
           <TextInput
             value={query}
             onChangeText={setQuery}
-            placeholder="karma, शान्ति, duty, 2.47…"
+            placeholder={t('search.placeholder')}
             placeholderTextColor={colors.textTertiary}
             style={[styles.searchInput, { color: colors.text }]}
             autoCorrect={false}
@@ -83,7 +85,7 @@ export default function SearchScreen() {
           ListHeaderComponent={
             <View style={styles.intro}>
               <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>
-                BROWSE BY THEME
+                {t('search.browseByTheme')}
               </Text>
               <View style={styles.themeRow}>
                 {themes.map((theme) => (
@@ -105,7 +107,7 @@ export default function SearchScreen() {
               </View>
 
               <Text style={[styles.sectionLabel, styles.spaced, { color: colors.textSecondary }]}>
-                POPULAR VERSES
+                {t('search.popularVerses')}
               </Text>
             </View>
           }
@@ -129,18 +131,21 @@ export default function SearchScreen() {
           ListHeaderComponent={
             <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>
               {results.length === 0
-                ? 'NO MATCHES'
-                : `${results.length} ${results.length === 1 ? 'VERSE' : 'VERSES'}`}
+                ? t('search.noMatches')
+                : results.length === 1
+                  ? t('search.oneVerse')
+                  : t('search.manyVerses', { count: results.length })}
             </Text>
           }
           ListEmptyComponent={
             <View style={styles.empty}>
               <Ionicons name="search" size={26} color={colors.textTertiary} />
-              <Text style={[styles.emptyTitle, { color: colors.text }]}>Nothing found</Text>
+              <Text style={[styles.emptyTitle, { color: colors.text }]}>
+                {t('search.emptyTitle')}
+              </Text>
               <Text
                 style={[styles.emptyBody, { color: colors.textSecondary, fontSize: 13.5 * scale }]}>
-                Try a Sanskrit word, a transliteration like “dharma”, or an English phrase. Only
-                bundled verses are searchable so far.
+                {t('search.emptyBody')}
               </Text>
             </View>
           }

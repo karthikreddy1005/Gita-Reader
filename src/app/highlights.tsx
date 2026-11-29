@@ -8,6 +8,7 @@ import { VerseCard } from '@/components/verse-card';
 import { getVerse } from '@/data';
 import { FontFamily, Layout, Radius, Space } from '@/constants/theme';
 import { useReadingTheme } from '@/hooks/use-reading-theme';
+import { useT } from '@/i18n';
 import { tapFeedback } from '@/lib/haptics';
 import { useLibrary } from '@/store/library';
 
@@ -17,6 +18,7 @@ export default function SavedScreen() {
   const params = useLocalSearchParams<{ tab?: string }>();
   const router = useRouter();
   const { colors } = useReadingTheme();
+  const t = useT();
 
   const [tab, setTab] = useState<Tab>(params.tab === 'bookmarks' ? 'bookmarks' : 'highlights');
 
@@ -42,8 +44,11 @@ export default function SavedScreen() {
     <ScreenShell
       showBack
       variant="plain"
-      title="Saved"
-      subtitle={`${Object.keys(highlights).length} highlights · ${Object.keys(bookmarks).length} bookmarks`}>
+      title={t('saved.title')}
+      subtitle={t('saved.subtitle', {
+        highlights: Object.keys(highlights).length,
+        bookmarks: Object.keys(bookmarks).length,
+      })}>
       <View style={styles.segmentWrap}>
         <View style={[styles.segment, { backgroundColor: colors.surfaceAlt }]}>
           {(['highlights', 'bookmarks'] as const).map((value) => {
@@ -63,7 +68,7 @@ export default function SavedScreen() {
                     styles.segmentLabel,
                     { color: active ? colors.text : colors.textSecondary },
                   ]}>
-                  {value === 'highlights' ? 'Highlights' : 'Bookmarks'}
+                  {value === 'highlights' ? t('saved.tabHighlights') : t('saved.tabBookmarks')}
                 </Text>
               </Pressable>
             );
@@ -81,12 +86,10 @@ export default function SavedScreen() {
             />
           </View>
           <Text style={[styles.emptyTitle, { color: colors.text }]}>
-            {tab === 'highlights' ? 'No Highlights Yet' : 'No Bookmarks Yet'}
+            {tab === 'highlights' ? t('saved.noHighlightsTitle') : t('saved.noBookmarksTitle')}
           </Text>
           <Text style={[styles.emptyBody, { color: colors.textSecondary }]}>
-            {tab === 'highlights'
-              ? 'Long press any verse in the reader to highlight it with beautiful colours and build your personal scripture library.'
-              : 'Tap the bookmark icon on any verse to keep it close.'}
+            {tab === 'highlights' ? t('saved.noHighlightsBody') : t('saved.noBookmarksBody')}
           </Text>
           <Pressable
             accessibilityRole="button"
@@ -100,7 +103,7 @@ export default function SavedScreen() {
             ]}>
             <Ionicons name="arrow-back" size={16} color={colors.accentText} />
             <Text style={[styles.emptyButtonLabel, { color: colors.accentText }]}>
-              Go to chapters
+              {t('saved.goToChapters')}
             </Text>
           </Pressable>
         </View>

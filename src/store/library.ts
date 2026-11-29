@@ -1,6 +1,6 @@
 /**
  * Everything the reader has marked for themselves: highlights, bookmarks,
- * which verses they have opened, and where they last left off.
+ * which verses they have opened, daily reading activity, and where they last left off.
  *
  * Keyed by ref ("2.47") so it never drifts from the corpus.
  */
@@ -10,6 +10,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import type { HighlightColorId } from '@/constants/reading-themes';
+import { backfillDailyReads, toLocalDateKey } from '@/lib/habits';
 
 export type Highlight = {
   ref: string;
@@ -28,6 +29,8 @@ type LibraryState = {
   highlights: Record<string, Highlight>;
   bookmarks: Record<string, number>;
   read: Record<string, number>;
+  /** Local calendar date ("YYYY-MM-DD") -> unique verse refs read on that day. */
+  dailyReads: Record<string, string[]>;
   lastRead: LastRead | null;
   hydrated: boolean;
 
@@ -46,6 +49,7 @@ export const useLibrary = create<LibraryState>()(
       highlights: {},
       bookmarks: {},
       read: {},
+      dailyReads: {},
       lastRead: null,
       hydrated: false,
 
@@ -70,14 +74,29 @@ export const useLibrary = create<LibraryState>()(
         }),
 
       markRead: (ref) =>
-        set((state) => (state.read[ref] ? state : { read: { ...state.read, [ref]: Date.now() } })),
+        set((state) => {
+          const now = Date.now();
+          const dayKey = toLocalDateKey(new Date(now));
+          const dayList = state.dailyReads[dayKey] ?? [];
+          const alreadyReadEver = Boolean(state.read[ref]);
+          const alreadyReadToday = dayList.includes(ref);
+
+          if (alreadyReadEver && alreadyReadToday) return state;
+
+          return {
+            read: alreadyReadEver ? state.read : { ...state.read, [ref]: now },
+            dailyReads: alreadyReadToday
+              ? state.dailyReads
+              : { ...state.dailyReads, [dayKey]: [...dayList, ref] },
+          };
+        }),
 
       setLastRead: (chapter, verse) =>
         set({
           lastRead: { chapter, verse, ref: `${chapter}.${verse}`, at: Date.now() },
         }),
 
-      reset: () => set({ highlights: {}, bookmarks: {}, read: {}, lastRead: null }),
+      reset: () => set({ highlights: {}, bookmarks: {}, read: {}, dailyReads: {}, lastRead: null }),
 
       setHydrated: (hydrated) => set({ hydrated }),
     }),
@@ -86,7 +105,14 @@ export const useLibrary = create<LibraryState>()(
       storage: createJSONStorage(() => AsyncStorage),
       version: 1,
       partialize: ({ hydrated: _hydrated, ...rest }) => rest,
-      onRehydrateStorage: () => (state) => state?.setHydrated(true),
+      onRehydrateStorage: () => (state) => {
+        if (!state) return;
+        // Backfill daily activity for users upgrading from builds that only tracked `read`.
+        if (Object.keys(state.dailyReads).length === 0 && Object.keys(state.read).length > 0) {
+          useLibrary.setState({ dailyReads: backfillDailyReads(state.read) });
+        }
+        state.setHydrated(true);
+      },
     }
   )
 );

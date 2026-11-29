@@ -4,15 +4,16 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { FontFamily, Layout, Radius, Space } from '@/constants/theme';
 import { useReadingTheme } from '@/hooks/use-reading-theme';
+import { useT, type TranslationKey } from '@/i18n';
 import { selectFeedback } from '@/lib/haptics';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
-const TAB_META: Record<string, { label: string; icon: IconName; activeIcon: IconName }> = {
-  index: { label: 'Home', icon: 'home-outline', activeIcon: 'home' },
-  chapters: { label: 'Read', icon: 'book-outline', activeIcon: 'book' },
-  search: { label: 'Search', icon: 'search-outline', activeIcon: 'search' },
-  settings: { label: 'Settings', icon: 'settings-outline', activeIcon: 'settings' },
+const TAB_META: Record<string, { labelKey: TranslationKey; icon: IconName; activeIcon: IconName }> = {
+  index: { labelKey: 'tab.home', icon: 'home-outline', activeIcon: 'home' },
+  chapters: { labelKey: 'tab.read', icon: 'book-outline', activeIcon: 'book' },
+  search: { labelKey: 'tab.search', icon: 'search-outline', activeIcon: 'search' },
+  settings: { labelKey: 'tab.settings', icon: 'settings-outline', activeIcon: 'settings' },
 };
 
 /**
@@ -22,6 +23,7 @@ const TAB_META: Record<string, { label: string; icon: IconName; activeIcon: Icon
  */
 export function BottomNav({ state, navigateToTab, insets }: BottomTabBarProps) {
   const { colors } = useReadingTheme();
+  const t = useT();
 
   return (
     <View
@@ -42,6 +44,7 @@ export function BottomNav({ state, navigateToTab, insets }: BottomTabBarProps) {
           if (!meta) return null;
 
           const focused = state.index === index;
+          const label = t(meta.labelKey);
 
           const onPress = () => {
             if (focused) return;
@@ -54,7 +57,7 @@ export function BottomNav({ state, navigateToTab, insets }: BottomTabBarProps) {
               key={route.key}
               accessibilityRole="tab"
               accessibilityState={{ selected: focused }}
-              accessibilityLabel={meta.label}
+              accessibilityLabel={label}
               onPress={onPress}
               style={({ pressed }) => [
                 styles.item,
@@ -68,7 +71,7 @@ export function BottomNav({ state, navigateToTab, insets }: BottomTabBarProps) {
               />
               {focused ? (
                 <Text style={[styles.label, { color: colors.accent }]} numberOfLines={1}>
-                  {meta.label}
+                  {label}
                 </Text>
               ) : null}
             </Pressable>

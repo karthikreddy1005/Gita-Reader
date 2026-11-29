@@ -109,14 +109,12 @@ export const DEFAULT_SCRIPT_MODE: ScriptMode = 'both';
 
 // ---------------------------------------------------------------------------
 // App language
-//
-// Only English UI strings exist today. The rest of the list is here so the
-// picker matches the shape of the final app; selecting a pending language is
-// blocked rather than silently doing nothing.
 // ---------------------------------------------------------------------------
 
+export type AppLanguageId = 'en' | 'hi' | 'bn' | 'ta' | 'te' | 'mr' | 'gu' | 'kn' | 'ml' | 'pa';
+
 export type AppLanguageOption = {
-  id: string;
+  id: AppLanguageId;
   name: string;
   nativeName: string;
   code: string;
@@ -125,18 +123,22 @@ export type AppLanguageOption = {
 
 export const APP_LANGUAGES: AppLanguageOption[] = [
   { id: 'en', name: 'English', nativeName: 'English', code: 'EN', available: true },
-  { id: 'hi', name: 'Hindi', nativeName: 'हिन्दी', code: 'HI', available: false },
-  { id: 'bn', name: 'Bengali', nativeName: 'বাংলা', code: 'BN', available: false },
-  { id: 'ta', name: 'Tamil', nativeName: 'தமிழ்', code: 'TA', available: false },
-  { id: 'te', name: 'Telugu', nativeName: 'తెలుగు', code: 'TE', available: false },
-  { id: 'mr', name: 'Marathi', nativeName: 'मराठी', code: 'MR', available: false },
-  { id: 'gu', name: 'Gujarati', nativeName: 'ગુજરાતી', code: 'GU', available: false },
-  { id: 'kn', name: 'Kannada', nativeName: 'ಕನ್ನಡ', code: 'KN', available: false },
-  { id: 'ml', name: 'Malayalam', nativeName: 'മലയാളം', code: 'ML', available: false },
-  { id: 'pa', name: 'Punjabi', nativeName: 'ਪੰਜਾਬੀ', code: 'PA', available: false },
+  { id: 'hi', name: 'Hindi', nativeName: 'हिन्दी', code: 'HI', available: true },
+  { id: 'bn', name: 'Bengali', nativeName: 'বাংলা', code: 'BN', available: true },
+  { id: 'ta', name: 'Tamil', nativeName: 'தமிழ்', code: 'TA', available: true },
+  { id: 'te', name: 'Telugu', nativeName: 'తెలుగు', code: 'TE', available: true },
+  { id: 'mr', name: 'Marathi', nativeName: 'मराठी', code: 'MR', available: true },
+  { id: 'gu', name: 'Gujarati', nativeName: 'ગુજરાતી', code: 'GU', available: true },
+  { id: 'kn', name: 'Kannada', nativeName: 'ಕನ್ನಡ', code: 'KN', available: true },
+  { id: 'ml', name: 'Malayalam', nativeName: 'മലയാളം', code: 'ML', available: true },
+  { id: 'pa', name: 'Punjabi', nativeName: 'ਪੰਜਾਬੀ', code: 'PA', available: true },
 ];
 
-export const DEFAULT_APP_LANGUAGE = 'en';
+export const DEFAULT_APP_LANGUAGE: AppLanguageId = 'en';
+
+export function isSupportedLanguage(id: string | null | undefined): id is AppLanguageId {
+  return Boolean(id && APP_LANGUAGES.some((lang) => lang.id === id));
+}
 
 export function getAppLanguage(id: string | undefined): AppLanguageOption {
   return APP_LANGUAGES.find((l) => l.id === id) ?? APP_LANGUAGES[0];

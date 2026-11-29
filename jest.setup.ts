@@ -52,3 +52,69 @@ jest.mock('@react-native-firebase/crashlytics', () => ({
   recordError: jest.fn(),
   setCrashlyticsCollectionEnabled: jest.fn(() => Promise.resolve()),
 }));
+
+jest.mock('react-native-google-mobile-ads', () => ({
+  AdsConsent: {
+    getUserChoices: jest.fn(() => Promise.resolve({ storeAndAccessInformationOnDevice: false })),
+  },
+}));
+
+jest.mock('expo-localization', () => ({
+  getLocales: jest.fn(() => [{ languageCode: 'en', languageTag: 'en-US' }]),
+  getCalendars: jest.fn(() => [{ calendar: 'gregory', uses24hourClock: false }]),
+}));
+
+jest.mock('expo-notifications', () => ({
+  AndroidImportance: { LOW: 4, DEFAULT: 5, HIGH: 6, MAX: 7 },
+  AndroidNotificationVisibility: { PUBLIC: 1, PRIVATE: 2, SECRET: 3 },
+  AndroidNotificationPriority: { DEFAULT: 'default', HIGH: 'high', MAX: 'max' },
+  PermissionStatus: { GRANTED: 'granted', DENIED: 'denied', UNDETERMINED: 'undetermined' },
+  SchedulableTriggerInputTypes: {
+    CALENDAR: 'calendar',
+    DAILY: 'daily',
+    WEEKLY: 'weekly',
+    MONTHLY: 'monthly',
+    YEARLY: 'yearly',
+    DATE: 'date',
+    TIME_INTERVAL: 'timeInterval',
+  },
+  setNotificationHandler: jest.fn(),
+  setNotificationChannelAsync: jest.fn(() => Promise.resolve(null)),
+  getPermissionsAsync: jest.fn(() => Promise.resolve({ granted: true, status: 'granted' })),
+  requestPermissionsAsync: jest.fn(() => Promise.resolve({ granted: true, status: 'granted' })),
+  scheduleNotificationAsync: jest.fn(() => Promise.resolve('daily-gita-reminder')),
+  cancelScheduledNotificationAsync: jest.fn(() => Promise.resolve()),
+  addNotificationResponseReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
+  getLastNotificationResponseAsync: jest.fn(() => Promise.resolve(null)),
+}));
+
+jest.mock('expo-widgets', () => ({
+  createWidget: jest.fn(() => ({
+    reload: jest.fn(),
+    updateSnapshot: jest.fn(),
+    updateTimeline: jest.fn(),
+  })),
+  createCustomNotification: jest.fn(() => ({
+    post: jest.fn(() => Promise.resolve({})),
+    get: jest.fn(() => Promise.resolve(null)),
+    getActive: jest.fn(() => Promise.resolve([])),
+    cancelAll: jest.fn(() => Promise.resolve()),
+  })),
+}));
+
+jest.mock('@expo/ui/jetpack-compose', () => ({
+  Column: 'Column',
+  Row: 'Row',
+  Text: 'Text',
+  Spacer: 'Spacer',
+  LinearProgressIndicator: 'LinearProgressIndicator',
+}));
+
+jest.mock('@expo/ui/jetpack-compose/modifiers', () => ({
+  fillMaxSize: jest.fn(() => ({})),
+  fillMaxWidth: jest.fn(() => ({})),
+  paddingAll: jest.fn(() => ({})),
+  background: jest.fn(() => ({})),
+  cornerRadius: jest.fn(() => ({})),
+  height: jest.fn(() => ({})),
+}));

@@ -22,6 +22,7 @@ beforeEach(async () => {
     highlights: {},
     bookmarks: {},
     read: {},
+    dailyReads: {},
     lastRead: null,
     hydrated: false,
   });
@@ -91,6 +92,18 @@ describe('read tracking', () => {
     expect(Object.keys(useLibrary.getState().read)).toEqual(['1.1']);
     // The first timestamp is kept: re-reading must not reorder history.
     expect(useLibrary.getState().read['1.1']).toBe(5_000);
+    now.mockRestore();
+  });
+
+  it('records dailyReads per local date and clears them on reset', () => {
+    const now = jest.spyOn(Date, 'now').mockReturnValue(new Date(2026, 10, 29, 8, 0).getTime());
+    useLibrary.getState().markRead('2.47');
+    useLibrary.getState().markRead('2.47');
+    useLibrary.getState().markRead('2.48');
+
+    expect(useLibrary.getState().dailyReads['2026-11-29']).toEqual(['2.47', '2.48']);
+    useLibrary.getState().reset();
+    expect(useLibrary.getState().dailyReads).toEqual({});
     now.mockRestore();
   });
 

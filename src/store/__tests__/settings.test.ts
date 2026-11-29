@@ -22,6 +22,12 @@ beforeEach(async () => {
     translationId: DEFAULT_TRANSLATION,
     scriptMode: DEFAULT_SCRIPT_MODE,
     appLanguage: DEFAULT_APP_LANGUAGE,
+    languageInitialized: false,
+    dailyGoal: 3,
+    reminderEnabled: false,
+    reminderHour: 7,
+    reminderMinute: 30,
+    lockScreenVerseEnabled: false,
     isPremium: false,
     hydrated: false,
   });
@@ -70,6 +76,20 @@ describe('setters', () => {
     expect(useSettings.getState().isPremium).toBe(true);
     useSettings.getState().setPremium(false);
     expect(useSettings.getState().isPremium).toBe(false);
+  });
+
+  it('clamps daily goal and reminder time cleanly', () => {
+    useSettings.getState().setDailyGoal(10);
+    useSettings.getState().setReminderEnabled(true);
+    useSettings.getState().setReminderTime(21, 45);
+    useSettings.getState().setLockScreenVerseEnabled(true);
+
+    const state = useSettings.getState();
+    expect(state.dailyGoal).toBe(10);
+    expect(state.reminderEnabled).toBe(true);
+    expect(state.reminderHour).toBe(21);
+    expect(state.reminderMinute).toBe(45);
+    expect(state.lockScreenVerseEnabled).toBe(true);
   });
 });
 

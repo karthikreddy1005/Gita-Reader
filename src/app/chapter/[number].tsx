@@ -8,6 +8,8 @@ import { VerseCard } from '@/components/verse-card';
 import { getChapter, getVersesForChapter } from '@/data';
 import { FontFamily, Layout, Radius, Space } from '@/constants/theme';
 import { useReadingTheme } from '@/hooks/use-reading-theme';
+import { useT } from '@/i18n';
+import { maybeShowChapterInterstitial } from '@/lib/full-screen-ads';
 import { tapFeedback } from '@/lib/haptics';
 import { useLibrary } from '@/store/library';
 
@@ -15,6 +17,7 @@ export default function ChapterScreen() {
   const params = useLocalSearchParams<{ number: string; verse?: string }>();
   const router = useRouter();
   const { colors, scale } = useReadingTheme();
+  const t = useT();
 
   const chapterNumber = Number(params.number);
   const chapter = getChapter(chapterNumber);
@@ -26,6 +29,11 @@ export default function ChapterScreen() {
   const setLastRead = useLibrary((state) => state.setLastRead);
 
   const targetVerse = params.verse ? Number(params.verse) : undefined;
+
+  // Between chapters only: counted once per chapter opened, never mid-reading.
+  useEffect(() => {
+    if (chapterNumber) maybeShowChapterInterstitial();
+  }, [chapterNumber]);
 
   // Remember where the reader is. Falls back to the first bundled verse when the
   // requested one is not in the corpus yet.
@@ -72,11 +80,13 @@ export default function ChapterScreen() {
 
   if (!chapter) {
     return (
-      <ScreenShell title="Not found" showBack variant="plain">
+      <ScreenShell title={t('reader.notFoundTitle')} showBack variant="plain">
         <View style={styles.center}>
-          <Text style={[styles.emptyTitle, { color: colors.text }]}>No such chapter</Text>
+          <Text style={[styles.emptyTitle, { color: colors.text }]}>
+            {t('reader.noSuchChapter')}
+          </Text>
           <Text style={[styles.emptyBody, { color: colors.textSecondary }]}>
-            The Gita has eighteen chapters.
+            {t('reader.eighteenChapters')}
           </Text>
         </View>
       </ScreenShell>
@@ -89,7 +99,7 @@ export default function ChapterScreen() {
     <ScreenShell
       showBack
       variant="plain"
-      eyebrow={`Chapter ${chapter.number}`}
+      eyebrow={t('home.chapterNum', { number: chapter.number })}
       title={chapter.transliteration}
       subtitle={chapter.english}>
       <FlatList
@@ -119,7 +129,7 @@ export default function ChapterScreen() {
               ))}
               <View style={[styles.themeChip, { backgroundColor: colors.accentSoft }]}>
                 <Text style={[styles.themeText, { color: colors.accent }]}>
-                  {verses.length} of {chapter.verseCount} bundled
+                  {t('reader.bundledChip', { loaded: verses.length, total: chapter.verseCount })}
                 </Text>
               </View>
             </View>
@@ -130,17 +140,18 @@ export default function ChapterScreen() {
         ListEmptyComponent={
           <View style={styles.emptyCard}>
             <Ionicons name="hourglass-outline" size={26} color={colors.textTertiary} />
-            <Text style={[styles.emptyTitle, { color: colors.text }]}>Corpus pending</Text>
+            <Text style={[styles.emptyTitle, { color: colors.text }]}>
+              {t('reader.corpusPending')}
+            </Text>
             <Text style={[styles.emptyBody, { color: colors.textSecondary }]}>
-              None of chapter {chapter.number}&apos;s verses are bundled yet. They arrive with the
-              corpus import — the layout is ready for them.
+              {t('reader.corpusPendingBody', { chapter: chapter.number })}
             </Text>
           </View>
         }
         ListFooterComponent={
           <View style={styles.footer}>
             <Text style={[styles.footerNote, { color: colors.textTertiary, fontSize: 12 * scale }]}>
-              Long-press any verse to highlight it.
+              {t('reader.footerNote')}
             </Text>
 
             {nextChapter ? (
@@ -163,7 +174,7 @@ export default function ChapterScreen() {
                 ]}>
                 <View style={styles.nextText}>
                   <Text style={[styles.nextLabel, { color: colors.textTertiary }]}>
-                    NEXT · CHAPTER {nextChapter.number}
+                    {t('reader.nextChapter', { number: nextChapter.number })}
                   </Text>
                   <Text style={[styles.nextTitle, { color: colors.text }]}>
                     {nextChapter.transliteration}
