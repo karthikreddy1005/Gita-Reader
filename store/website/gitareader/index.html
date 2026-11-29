@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gita Reader — Bhagavad Gita</title>
+  <meta name="description" content="Read the Bhagavad Gita offline in Sanskrit, IAST transliteration, English, and 9 Indian languages.">
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 48px 20px;
+      text-align: center;
+      background: #0b0b0f;
+      color: #ece9e2;
+      line-height: 1.5;
+    }
+    h1 { color: #e9b44c; margin-bottom: 8px; }
+    p.sub { color: #a5acb8; margin-top: 0; }
+    .card {
+      background: #14161c;
+      border: 1px solid #232630;
+      border-radius: 18px;
+      padding: 20px;
+      margin: 24px 0;
+    }
+    .btn {
+      display: inline-block;
+      margin: 8px 6px;
+      padding: 12px 20px;
+      border-radius: 999px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .btn-primary { background: #6c8cff; color: #070a16; }
+    .btn-secondary { background: #e9b44c; color: #1a1206; }
+    .footer { margin-top: 32px; font-size: 14px; color: #8b93a1; }
+    .footer a { color: #8ea6ff; }
+  </style>
+</head>
+<body>
+  <img src="icon.png" width="112" height="112" alt="Gita Reader icon" style="border-radius:26px">
+  <h1>Gita Reader</h1>
+  <p class="sub">Read the Bhagavad Gita offline in Sanskrit, IAST, and 9 Indian languages.</p>
+
+  <div class="card">
+    <p id="verse-label">Open today's reading or install Gita Reader on Android.</p>
+    <div>
+      <a id="open-app" class="btn btn-primary" href="gitareader://">Open in Gita Reader</a>
+      <a id="play-store" class="btn btn-secondary" href="https://play.google.com/store/apps/details?id=app.gitareader.mobile&amp;referrer=utm_source%3Dweb_share%26utm_medium%3Ddeeplink">Get it on Google Play</a>
+    </div>
+  </div>
+
+  <p class="footer"><a href="privacy.html">Privacy Policy</a> · <a href="mailto:karthib10005@gmail.com">Contact</a></p>
+
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var verse = params.get('v');
+      var playUrl = 'https://play.google.com/store/apps/details?id=app.gitareader.mobile&referrer=utm_source%3Dweb_share%26utm_medium%3Ddeeplink';
+      var openLink = document.getElementById('open-app');
+      var label = document.getElementById('verse-label');
+      var isAndroid = /Android/i.test(navigator.userAgent || '');
+
+      if (verse && /^\d{1,2}\.\d{1,2}$/.test(verse)) {
+        var parts = verse.split('.');
+        var path = 'chapter/' + parts[0] + '?verse=' + parts[1];
+        label.textContent = 'Shared verse: Bhagavad Gita ' + verse;
+        openLink.href = isAndroid
+          ? 'intent://' + path + '#Intent;scheme=gitareader;package=app.gitareader.mobile;S.browser_fallback_url=' + encodeURIComponent(playUrl) + ';end'
+          : 'gitareader://' + path;
+      } else if (isAndroid) {
+        openLink.href = 'intent://#Intent;scheme=gitareader;package=app.gitareader.mobile;S.browser_fallback_url=' + encodeURIComponent(playUrl) + ';end';
+      }
+    })();
+  </script>
+</body>
+</html>

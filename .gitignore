@@ -41,3 +41,12 @@ example
 # generated native folders
 /ios
 /android
+
+# Play upload key config (points outside the repo)
+keystore.properties
+
+# IDE files & large release binaries
+.idea/
+*.iml
+*.apk
+*.aab
