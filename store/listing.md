@@ -43,8 +43,9 @@ Gita Reader is free and supported by ads. Watch a short video any time to go ad-
 **Contact email:** karthib10005@gmail.com
 **Website:** https://karthikreddy1005.github.io/gitareader/
 **Privacy policy URL:** https://karthikreddy1005.github.io/gitareader/privacy.html
+**Terms & Conditions URL:** https://karthikreddy1005.github.io/gitareader/terms.html
 
-**Graphics:** `graphics/icon.png` (512×512), `graphics/feature.png` (1024×500), `screenshots/*.png` (phone, 1080×2400)
+**Graphics:** `graphics/icon.png` (512×512), `graphics/feature.png` (1024×500), `screenshots/*.png` (phone, 1080×1920 framed / `raw/` 1080×2400)
 
 > Before production: the full description promises all 18 chapters and three translations. The bundled corpus
 > is still a 43-verse draft (see README "Content status"). Import the full 700 verses first, or soften the
