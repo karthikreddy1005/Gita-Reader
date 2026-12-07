@@ -262,14 +262,15 @@ function ThemeSwatch({ colors }: { colors: [string, string, string] }) {
 }
 
 export function ThemeSheet({ visible, onClose }: SheetProps) {
+  const t = useT();
   const { themeId, setTheme } = useSettings();
 
   return (
     <Sheet
       visible={visible}
       onClose={onClose}
-      title="Reading Theme & Color"
-      subtitle="Select your preferred colour scheme for reading">
+      title={t('picker.themeTitle')}
+      subtitle={t('picker.themeSubtitle')}>
       {READING_THEMES.map((theme) => (
         <OptionRow
           key={theme.id}
@@ -292,6 +293,7 @@ export function ThemeSheet({ visible, onClose }: SheetProps) {
 // ---------------------------------------------------------------------------
 
 export function TextSizeSheet({ visible, onClose }: SheetProps) {
+  const t = useT();
   const { textSizeId, setTextSize } = useSettings();
   const { colors, scale } = useReadingTheme();
   const preview = getVerse('2.47');
@@ -300,8 +302,8 @@ export function TextSizeSheet({ visible, onClose }: SheetProps) {
     <Sheet
       visible={visible}
       onClose={onClose}
-      title="Text Size Preference"
-      subtitle="Choose your preferred reading text size for all screens">
+      title={t('picker.textSizeTitle')}
+      subtitle={t('picker.textSizeSubtitle')}>
       {TEXT_SIZES.map((size) => (
         <OptionRow
           key={size.id}
@@ -323,7 +325,7 @@ export function TextSizeSheet({ visible, onClose }: SheetProps) {
       {preview ? (
         <View style={[styles.preview, { backgroundColor: colors.surfaceAlt }]}>
           <Text style={[styles.previewLabel, { color: colors.textTertiary }]}>
-            SAMPLE LIVE PREVIEW
+            {t('picker.samplePreview')}
           </Text>
           <Text
             style={[
@@ -333,7 +335,7 @@ export function TextSizeSheet({ visible, onClose }: SheetProps) {
             {preview.translations.editorial}
           </Text>
           <Text style={[styles.previewRef, { color: colors.textSecondary }]}>
-            — Bhagavad Gita {preview.ref}
+            {t('picker.verseRefAttribution', { ref: preview.ref })}
           </Text>
         </View>
       ) : null}
@@ -346,6 +348,7 @@ export function TextSizeSheet({ visible, onClose }: SheetProps) {
 // ---------------------------------------------------------------------------
 
 export function TranslationSheet({ visible, onClose }: SheetProps) {
+  const t = useT();
   const { translationId, setTranslation } = useSettings();
   const { colors } = useReadingTheme();
 
@@ -353,8 +356,8 @@ export function TranslationSheet({ visible, onClose }: SheetProps) {
     <Sheet
       visible={visible}
       onClose={onClose}
-      title="Translation"
-      subtitle="Only public-domain editions are bundled. Sanskrit is always shown in the original.">
+      title={t('picker.translationTitle')}
+      subtitle={t('picker.translationSubtitle')}>
       {TRANSLATIONS.map((translation) => (
         <OptionRow
           key={translation.id}
@@ -383,6 +386,7 @@ export function TranslationSheet({ visible, onClose }: SheetProps) {
 // ---------------------------------------------------------------------------
 
 export function ScriptSheet({ visible, onClose }: SheetProps) {
+  const t = useT();
   const { scriptMode, setScriptMode } = useSettings();
   const { colors } = useReadingTheme();
 
@@ -390,8 +394,8 @@ export function ScriptSheet({ visible, onClose }: SheetProps) {
     <Sheet
       visible={visible}
       onClose={onClose}
-      title="Script"
-      subtitle="How the Sanskrit is displayed in the reader">
+      title={t('picker.scriptTitle')}
+      subtitle={t('picker.scriptSubtitle')}>
       {SCRIPT_MODES.map((mode) => (
         <OptionRow
           key={mode.id}

@@ -3,6 +3,7 @@ import { BannerAd, BannerAdSize } from 'react-native-google-mobile-ads';
 
 import { FontFamily, Layout, Space } from '@/constants/theme';
 import { useReadingTheme } from '@/hooks/use-reading-theme';
+import { useT } from '@/i18n';
 import { adsConfig, useAdsReady, type AdPlacement } from '@/lib/ads';
 import { showAdFreeRewarded, useRewardedReady } from '@/lib/full-screen-ads';
 import { tapFeedback } from '@/lib/haptics';
@@ -18,6 +19,7 @@ type Props = {
  * Under it, an opt-in offer: watch a short video for 24 hours without ads.
  */
 export function AdBanner({ placement }: Props) {
+  const t = useT();
   const isPremium = useSettings((state) => state.isPremium);
   // Read on render; the banner reappears on the next render after the day ends.
   const adFree = useSettings((state) => state.adFreeUntil > Date.now());
@@ -43,7 +45,7 @@ export function AdBanner({ placement }: Props) {
           }}
           style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
           <Text style={[styles.offer, { color: colors.accent }]}>
-            Watch a short video to go ad-free for 24 hours
+            {t('ad.watchToGoAdFree')}
           </Text>
         </Pressable>
       ) : null}

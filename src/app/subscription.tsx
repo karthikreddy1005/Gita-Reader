@@ -1,11 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FontFamily, Layout, Radius, Space } from '@/constants/theme';
 import { useReadingTheme } from '@/hooks/use-reading-theme';
+import { useT } from '@/i18n';
 import { tapFeedback } from '@/lib/haptics';
 import { useSettings } from '@/store/settings';
 
@@ -20,52 +21,53 @@ type Plan = {
   ribbon?: string;
 };
 
-/**
- * Prices are placeholders. Real ones come from the store product catalogue so
- * each region sees its own currency — never hardcode these in the shipped app.
- */
-const PLANS: Plan[] = [
-  {
-    id: 'monthly',
-    title: 'Monthly Premium',
-    price: '₹99.00',
-    perMonth: '₹99.00 / month',
-    duration: '1 month (auto-renewable)',
-  },
-  {
-    id: 'yearly',
-    title: 'Annual Premium',
-    price: '₹899.00',
-    perMonth: '₹74.92 / month',
-    duration: '12 months (auto-renewable)',
-    ribbon: 'SAVE 24%',
-  },
-];
-
-const BENEFITS = [
-  {
-    title: 'Ad-free reading',
-    body: 'No interruptions between you and the verse.',
-  },
-  {
-    title: 'Every translation',
-    body: 'Switch between public-domain editions verse by verse.',
-  },
-  {
-    title: 'Offline chapters',
-    body: 'Download any chapter and read without a connection.',
-  },
-];
-
 export default function SubscriptionScreen() {
+  const t = useT();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useReadingTheme();
   const setPremium = useSettings((state) => state.setPremium);
 
+  /**
+   * Prices are placeholders. Real ones come from the store product catalogue so
+   * each region sees its own currency — never hardcode these in the shipped app.
+   */
+  const plans: Plan[] = [
+    {
+      id: 'monthly',
+      title: t('subscription.planMonthlyTitle'),
+      price: '₹99.00',
+      perMonth: `₹99.00 / ${t('subscription.periodMonth')}`,
+      duration: t('subscription.planMonthlyDuration'),
+    },
+    {
+      id: 'yearly',
+      title: t('subscription.planYearlyTitle'),
+      price: '₹899.00',
+      perMonth: `₹74.92 / ${t('subscription.periodMonth')}`,
+      duration: t('subscription.planYearlyDuration'),
+      ribbon: t('subscription.planYearlyRibbon'),
+    },
+  ];
+
+  const benefits = [
+    {
+      title: t('subscription.benefitAdFreeTitle'),
+      body: t('subscription.benefitAdFreeBody'),
+    },
+    {
+      title: t('subscription.benefitTranslationsTitle'),
+      body: t('subscription.benefitTranslationsBody'),
+    },
+    {
+      title: t('subscription.benefitOfflineTitle'),
+      body: t('subscription.benefitOfflineBody'),
+    },
+  ];
+
   const [selected, setSelected] = useState<PlanId>('monthly');
   const [showDetails, setShowDetails] = useState(false);
-  const plan = PLANS.find((entry) => entry.id === selected) ?? PLANS[0];
+  const plan = plans.find((entry) => entry.id === selected) ?? plans[0];
 
   const close = () => {
     if (router.canGoBack()) router.back();
@@ -88,17 +90,14 @@ export default function SubscriptionScreen() {
     }
 
     Alert.alert(
-      'Premium is coming soon',
-      "Subscriptions aren't available yet, and nothing will be charged. Thank you for your interest — we'll let you know when Premium launches.",
+      t('subscription.comingSoonTitle'),
+      t('subscription.comingSoonBody', { planTitle: plan.title, price: plan.price }),
       buttons
     );
   };
 
   const onRestore = () =>
-    Alert.alert(
-      'Restore purchases',
-      'There are no purchases to restore yet. Subscriptions are coming soon.'
-    );
+    Alert.alert(t('subscription.restoreTitle'), t('subscription.restoreBody'));
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background, paddingTop: insets.top }]}>
@@ -116,10 +115,10 @@ export default function SubscriptionScreen() {
           <Ionicons name="close" size={18} color={colors.text} />
         </Pressable>
 
-        <Text style={[styles.topTitle, { color: colors.text }]}>Subscription</Text>
+        <Text style={[styles.topTitle, { color: colors.text }]}>{t('subscription.title')}</Text>
 
         <Pressable accessibilityRole="button" hitSlop={10} onPress={onRestore}>
-          <Text style={[styles.restore, { color: colors.accent }]}>Restore</Text>
+          <Text style={[styles.restore, { color: colors.accent }]}>{t('subscription.restore')}</Text>
         </Pressable>
       </View>
 
@@ -132,12 +131,12 @@ export default function SubscriptionScreen() {
         {/* Hero */}
         <View style={[styles.badge, { borderColor: `${colors.gold}88` }]}>
           <Ionicons name="star" size={12} color={colors.gold} />
-          <Text style={[styles.badgeText, { color: colors.gold }]}>UNLOCK PREMIUM</Text>
+          <Text style={[styles.badgeText, { color: colors.gold }]}>{t('subscription.badge')}</Text>
         </View>
 
-        <Text style={[styles.headline, { color: colors.text }]}>Read the Gita{'\n'}Ad-Free</Text>
+        <Text style={[styles.headline, { color: colors.text }]}>{t('subscription.headline')}</Text>
         <Text style={[styles.lede, { color: colors.textSecondary }]}>
-          An uninterrupted reading journey with the study tools that make the verses stick.
+          {t('subscription.lede')}
         </Text>
 
         {/* Benefits */}
@@ -146,7 +145,7 @@ export default function SubscriptionScreen() {
             styles.benefits,
             { backgroundColor: colors.surface, borderColor: colors.border },
           ]}>
-          {BENEFITS.map((benefit) => (
+          {benefits.map((benefit) => (
             <View key={benefit.title} style={styles.benefitRow}>
               <View style={[styles.check, { backgroundColor: colors.accent }]}>
                 <Ionicons name="checkmark" size={13} color={colors.accentText} />
@@ -162,7 +161,7 @@ export default function SubscriptionScreen() {
         </View>
 
         {/* Plans */}
-        {PLANS.map((entry) => {
+        {plans.map((entry) => {
           const active = entry.id === selected;
           return (
             <Pressable
@@ -221,7 +220,9 @@ export default function SubscriptionScreen() {
             setShowDetails((open) => !open);
           }}
           style={({ pressed }) => [styles.detailsToggle, { opacity: pressed ? 0.6 : 1 }]}>
-          <Text style={[styles.detailsLabel, { color: colors.textSecondary }]}>Plan details</Text>
+          <Text style={[styles.detailsLabel, { color: colors.textSecondary }]}>
+            {t('subscription.planDetails')}
+          </Text>
           <Ionicons
             name={showDetails ? 'chevron-up' : 'chevron-down'}
             size={15}
@@ -232,10 +233,10 @@ export default function SubscriptionScreen() {
         {showDetails ? (
           <View
             style={[styles.table, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            <Row label="Subscription Title" value={plan.title} />
-            <Row label="Duration / Length" value={plan.duration} />
-            <Row label="Price" value={plan.price} />
-            <Row label="Price per Unit" value={plan.perMonth} accent />
+            <Row label={t('subscription.detailTitle')} value={plan.title} />
+            <Row label={t('subscription.detailDuration')} value={plan.duration} />
+            <Row label={t('subscription.detailPrice')} value={plan.price} />
+            <Row label={t('subscription.detailPricePerUnit')} value={plan.perMonth} accent />
           </View>
         ) : null}
 
@@ -249,27 +250,49 @@ export default function SubscriptionScreen() {
           ]}>
           <Ionicons name="star" size={17} color={colors.accentText} />
           <Text style={[styles.ctaLabel, { color: colors.accentText }]}>
-            Subscribe for {plan.price} /{plan.id === 'yearly' ? 'year' : 'month'}
+            {t('subscription.cta', {
+              price: plan.price,
+              period:
+                plan.id === 'yearly'
+                  ? t('subscription.periodYear')
+                  : t('subscription.periodMonth'),
+            })}
           </Text>
         </Pressable>
 
         <Pressable accessibilityRole="button" onPress={onRestore} style={styles.restoreLink}>
           <Text style={[styles.restoreLinkLabel, { color: colors.textSecondary }]}>
-            Restore Purchases
+            {t('subscription.restorePurchases')}
           </Text>
         </Pressable>
 
         <View style={[styles.divider, { backgroundColor: colors.hairline }]} />
 
         <Text style={[styles.legal, { color: colors.textSecondary }]}>
-          By subscribing, you agree to our{' '}
-          <Text style={{ color: colors.accent }}>Terms of Use</Text> and{' '}
-          <Text style={{ color: colors.accent }}>Privacy Policy</Text>.
+          {t('subscription.legalAgreePrefix')}
+          <Text
+            style={{ color: colors.accent }}
+            onPress={() =>
+              Linking.openURL('https://karthikreddy1005.github.io/gitareader/terms.html').catch(
+                () => {}
+              )
+            }>
+            {t('subscription.termsOfUse')}
+          </Text>
+          {t('subscription.legalAnd')}
+          <Text
+            style={{ color: colors.accent }}
+            onPress={() =>
+              Linking.openURL('https://karthikreddy1005.github.io/gitareader/privacy.html').catch(
+                () => {}
+              )
+            }>
+            {t('subscription.privacyPolicy')}
+          </Text>
+          .
         </Text>
         <Text style={[styles.legal, styles.legalMuted, { color: colors.textTertiary }]}>
-          Payment will be charged to your store account upon confirmation of purchase. Subscription
-          automatically renews unless cancelled before the end of the current period. Manage or
-          cancel anytime in your account settings.
+          {t('subscription.legalDisclaimer')}
         </Text>
       </ScrollView>
     </View>
