@@ -2,7 +2,7 @@
   "expo": {
     "name": "Gita Reader",
     "slug": "gita-reader",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "gitareader",
@@ -22,7 +22,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "googleServicesFile": "./google-services.json",
-      "versionCode": 1,
+      "versionCode": 2,
       "intentFilters": [
         {
           "action": "VIEW",
@@ -33,7 +33,10 @@
               "pathPrefix": "/gitareader"
             }
           ],
-          "category": ["BROWSABLE", "DEFAULT"]
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
         }
       ]
     },
@@ -68,7 +71,18 @@
         {
           "supportsRTL": false,
           "allowDynamicLocaleChangesAndroid": true,
-          "supportedLocales": ["en", "hi", "bn", "ta", "te", "mr", "gu", "kn", "ml", "pa"]
+          "supportedLocales": [
+            "en",
+            "hi",
+            "bn",
+            "ta",
+            "te",
+            "mr",
+            "gu",
+            "kn",
+            "ml",
+            "pa"
+          ]
         }
       ],
       [
@@ -88,7 +102,10 @@
               "name": "ShlokaWidget",
               "displayName": "Shloka of the Day",
               "description": "Daily Bhagavad Gita verse and reading goal streak.",
-              "supportedFamilies": ["systemSmall", "systemMedium"],
+              "supportedFamilies": [
+                "systemSmall",
+                "systemMedium"
+              ],
               "android": {
                 "minWidth": 250,
                 "minHeight": 110,
@@ -98,13 +115,18 @@
                 "initialLayout": "./src/widgets/shloka-widget.tsx"
               },
               "ios": {
-                "supportedFamilies": ["systemSmall", "systemMedium"],
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium"
+                ],
                 "initialLayout": "./src/widgets/shloka-widget.ios.tsx"
               }
             }
           ]
         }
-      ]
+      ],
+      "expo-audio",
+      "expo-iap"
     ],
     "experiments": {
       "typedRoutes": true,

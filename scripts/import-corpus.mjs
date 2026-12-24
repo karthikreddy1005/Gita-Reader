@@ -20,9 +20,10 @@
  *     ]
  *   }
  *
- * Only public-domain translations may be imported: `editorial`, `arnold`,
- * `telang`, `wilkins`. Anything still in copyright (Gita Press, BBT,
- * Radhakrishnan) needs a licence first and is rejected here.
+ * Only public-domain / clearly attributed translations may be imported:
+ * `editorial`, `purohit`, `arnold`, `telang`, `wilkins`. Anything under active
+ * commercial copyright (Gita Press, BBT, Radhakrishnan, Sivananda) needs a
+ * licence first and is rejected here.
  *
  * `--strict` exits non-zero unless all 700 verses are present. Without it, a
  * partial import is written and the gaps are listed — useful while assembling
@@ -42,7 +43,7 @@ const VERSE_COUNTS = [
 ];
 const TOTAL = VERSE_COUNTS.reduce((sum, count) => sum + count, 0);
 
-const TRANSLATION_IDS = new Set(['editorial', 'arnold', 'telang', 'wilkins']);
+const TRANSLATION_IDS = new Set(['editorial', 'purohit', 'arnold', 'telang', 'wilkins']);
 
 const DEVANAGARI = /[\u0900-\u097F]/;
 const MIXED_SCRIPT = /[\u0900-\u097F][\s\S]*[A-Za-z]|[A-Za-z][\s\S]*[\u0900-\u097F]/;
@@ -153,7 +154,22 @@ function validate(dataset) {
       warnings.push(`${ref}: no English translation — the reader will show Sanskrit only.`);
     }
 
-    clean.push({ ref, chapter, verse, devanagari, iast, translations });
+    const wordMeanings = normaliseText(entry.wordMeanings);
+    const audioUrl = normaliseText(entry.audioUrl);
+    if (audioUrl && !/^https:\/\//.test(audioUrl)) {
+      fail(`${ref}: audioUrl must start with https:// (got ${JSON.stringify(audioUrl)}).`);
+    }
+
+    clean.push({
+      ref,
+      chapter,
+      verse,
+      devanagari,
+      iast,
+      translations,
+      ...(wordMeanings ? { wordMeanings } : {}),
+      ...(audioUrl ? { audioUrl } : {}),
+    });
   });
 
   clean.sort((a, b) => a.chapter - b.chapter || a.verse - b.verse);
@@ -203,7 +219,7 @@ function render(verses, source, report) {
     const translations = Object.entries(verse.translations)
       .map(([id, text]) => `${id}: ${q(text)}`)
       .join(', ');
-    return [
+    const lines = [
       '  {',
       `    ref: ${q(verse.ref)},`,
       `    chapter: ${verse.chapter},`,
@@ -211,8 +227,11 @@ function render(verses, source, report) {
       `    devanagari: ${q(verse.devanagari)},`,
       `    iast: ${q(verse.iast)},`,
       `    translations: { ${translations} },`,
-      '  },',
-    ].join('\n');
+    ];
+    if (verse.wordMeanings) lines.push(`    wordMeanings: ${q(verse.wordMeanings)},`);
+    if (verse.audioUrl) lines.push(`    audioUrl: ${q(verse.audioUrl)},`);
+    lines.push('  },');
+    return lines.join('\n');
   });
 
   return [...header, ...body, '];', ''].join('\n');

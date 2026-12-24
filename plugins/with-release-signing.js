@@ -11,11 +11,11 @@ const MARKER = '// with-release-signing';
 module.exports = function withReleaseSigning(config) {
   return withAppBuildGradle(config, (mod) => {
     let gradle = mod.modResults.contents;
-    if (gradle.includes(MARKER)) return mod;
 
-    gradle = gradle.replace(
-      /signingConfigs \{\n/,
-      `signingConfigs { ${MARKER}
+    if (!gradle.includes(MARKER)) {
+      gradle = gradle.replace(
+        /signingConfigs \{\n/,
+        `signingConfigs { ${MARKER}
         release {
             def props = new Properties()
             def file = rootProject.file('../keystore.properties')
@@ -28,11 +28,14 @@ module.exports = function withReleaseSigning(config) {
             }
         }
 `
-    );
+      );
+    }
+
     gradle = gradle.replace(
-      /(release \{\n\s*\/\/ Caution![^\n]*\n[^\n]*\n\s*)signingConfig signingConfigs\.debug/,
-      "$1signingConfig rootProject.file('../keystore.properties').exists() ? signingConfigs.release : signingConfigs.debug"
+      /(release \{\n\s*\/\/ Caution![^\n]*\n[^\n]*\n\s*)signingConfig(\s*=\s*|\s+)signingConfigs\.debug/,
+      "$1signingConfig$2rootProject.file('../keystore.properties').exists() ? signingConfigs.release : signingConfigs.debug"
     );
+
     mod.modResults.contents = gradle;
     return mod;
   });

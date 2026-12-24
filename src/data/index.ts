@@ -63,12 +63,16 @@ export function resolveTranslation(
     return { text: direct, label: getTranslation(translationId).name, isFallback: false };
   }
 
-  // The corpus is only partially populated, so fall back rather than showing a
-  // blank verse. The UI tags the result so this is never silently misleading.
-  const fallback = verse.translations.editorial;
-  if (!fallback) return null;
-
-  return { text: fallback, label: getTranslation('editorial').name, isFallback: true };
+  // The corpus may not populate every edition for every verse, so fall back
+  // rather than showing a blank verse. The UI tags the result honestly.
+  const fallbackOrder: Exclude<TranslationId, 'none'>[] = ['editorial', 'purohit'];
+  for (const candidate of fallbackOrder) {
+    const text = verse.translations[candidate];
+    if (text) {
+      return { text, label: getTranslation(candidate).name, isFallback: true };
+    }
+  }
+  return null;
 }
 
 // ---------------------------------------------------------------------------
@@ -85,7 +89,9 @@ function foldLatin(input: string): string {
 const SEARCH_INDEX = VERSES.map((verse) => ({
   verse,
   devanagari: verse.devanagari,
-  latin: foldLatin([verse.iast, ...Object.values(verse.translations)].join(' ')),
+  latin: foldLatin(
+    [verse.iast, verse.wordMeanings ?? '', ...Object.values(verse.translations)].join(' ')
+  ),
 }));
 
 export type SearchHit = { verse: Verse; matchedField: 'sanskrit' | 'translation' };

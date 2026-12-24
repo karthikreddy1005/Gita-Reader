@@ -39,7 +39,7 @@ describe('defaults', () => {
     const state = useSettings.getState();
     expect(state.themeId).toBe('oled');
     expect(state.textSizeId).toBe('medium');
-    expect(state.translationId).toBe('editorial');
+    expect(state.translationId).toBe('purohit');
     expect(state.scriptMode).toBe('both');
     expect(state.appLanguage).toBe('en');
   });

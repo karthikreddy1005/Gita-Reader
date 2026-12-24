@@ -151,6 +151,13 @@ export default function SettingsScreen() {
         <SectionLabel>{t('settings.sectionHabits')}</SectionLabel>
         <SettingsGroup>
           <SettingsRow
+            icon="compass-outline"
+            title="Guided Study Plans"
+            subtitle="6 multi-day paths for calm, focus, duty & grief"
+            value="6 plans"
+            onPress={() => router.push('/plans')}
+          />
+          <SettingsRow
             icon="flame-outline"
             title={t('settings.dailyGoalTitle')}
             subtitle={t('settings.dailyGoalSubtitle', {

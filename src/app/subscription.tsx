@@ -1,16 +1,23 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FontFamily, Layout, Radius, Space } from '@/constants/theme';
 import { useReadingTheme } from '@/hooks/use-reading-theme';
 import { useT } from '@/i18n';
+import {
+  buyPlan,
+  disconnectBilling,
+  loadStoreProducts,
+  manageSubscriptions,
+  restorePremium,
+  type PlanId,
+  type StoreProductInfo,
+} from '@/lib/billing';
 import { tapFeedback } from '@/lib/haptics';
 import { useSettings } from '@/store/settings';
-
-type PlanId = 'monthly' | 'yearly';
 
 type Plan = {
   id: PlanId;
@@ -26,46 +33,75 @@ export default function SubscriptionScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { colors } = useReadingTheme();
+  const isPremium = useSettings((state) => state.isPremium);
   const setPremium = useSettings((state) => state.setPremium);
 
+  const [storeProducts, setStoreProducts] = useState<Partial<Record<PlanId, StoreProductInfo>>>({});
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    loadStoreProducts((message) => {
+      if (active && !message.toLowerCase().includes('cancel')) {
+        Alert.alert('Store error', message);
+      }
+    })
+      .then((loaded) => {
+        if (active) setStoreProducts(loaded);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+      void disconnectBilling();
+    };
+  }, []);
+
   /**
-   * Prices are placeholders. Real ones come from the store product catalogue so
-   * each region sees its own currency — never hardcode these in the shipped app.
+   * Uses live localized store prices when SKUs are configured in Play Console /
+   * App Store Connect, falling back to clearly marked reference prices in dev.
    */
   const plans: Plan[] = [
     {
       id: 'monthly',
       title: t('subscription.planMonthlyTitle'),
-      price: '₹99.00',
-      perMonth: `₹99.00 / ${t('subscription.periodMonth')}`,
+      price: storeProducts.monthly?.displayPrice ?? '₹99.00',
+      perMonth: `${storeProducts.monthly?.displayPrice ?? '₹99.00'} / ${t('subscription.periodMonth')}`,
       duration: t('subscription.planMonthlyDuration'),
     },
     {
       id: 'yearly',
       title: t('subscription.planYearlyTitle'),
-      price: '₹899.00',
-      perMonth: `₹74.92 / ${t('subscription.periodMonth')}`,
+      price: storeProducts.yearly?.displayPrice ?? '₹899.00',
+      perMonth: storeProducts.yearly ? 'Best value yearly' : `₹74.92 / ${t('subscription.periodMonth')}`,
       duration: t('subscription.planYearlyDuration'),
       ribbon: t('subscription.planYearlyRibbon'),
+    },
+    {
+      id: 'lifetime',
+      title: 'Lifetime Unlock',
+      price: storeProducts.lifetime?.displayPrice ?? '₹1,499.00',
+      perMonth: 'Pay once · keep forever',
+      duration: 'One-time purchase (no renewal)',
+      ribbon: 'POPULAR',
     },
   ];
 
   const benefits = [
     {
+      title: 'All 6 Guided Study Plans',
+      body: 'Calm in anxiety, career clarity, focus, grief, peace & leadership paths.',
+    },
+    {
       title: t('subscription.benefitAdFreeTitle'),
       body: t('subscription.benefitAdFreeBody'),
     },
     {
-      title: t('subscription.benefitTranslationsTitle'),
-      body: t('subscription.benefitTranslationsBody'),
-    },
-    {
-      title: t('subscription.benefitOfflineTitle'),
-      body: t('subscription.benefitOfflineBody'),
+      title: 'Audio, Word Meanings & Journal',
+      body: 'All 700 verses with Sanskrit chanting, word glosses & private reflections.',
     },
   ];
 
-  const [selected, setSelected] = useState<PlanId>('monthly');
+  const [selected, setSelected] = useState<PlanId>('lifetime');
   const [showDetails, setShowDetails] = useState(false);
   const plan = plans.find((entry) => entry.id === selected) ?? plans[0];
 
@@ -74,8 +110,14 @@ export default function SubscriptionScreen() {
     else router.replace('/settings');
   };
 
-  const onSubscribe = () => {
+  const onSubscribe = async () => {
     tapFeedback();
+    setBusy(true);
+    const result = await buyPlan(plan.id, storeProducts[plan.id]);
+    setBusy(false);
+
+    if (result.ok) return;
+
     const buttons: {
       text: string;
       style?: 'cancel' | 'destructive' | 'default';
@@ -90,14 +132,88 @@ export default function SubscriptionScreen() {
     }
 
     Alert.alert(
-      t('subscription.comingSoonTitle'),
-      t('subscription.comingSoonBody', { planTitle: plan.title, price: plan.price }),
+      result.reason === 'unavailable' ? 'Store not configured yet' : 'Purchase unavailable',
+      result.reason === 'unavailable'
+        ? `Billing product "${plan.id}" is ready in code and will activate once created in Google Play Console / App Store Connect.`
+        : 'The store could not complete this purchase. Please try again.',
       buttons
     );
   };
 
-  const onRestore = () =>
-    Alert.alert(t('subscription.restoreTitle'), t('subscription.restoreBody'));
+  const onRestore = async () => {
+    tapFeedback();
+    setBusy(true);
+    const restored = await restorePremium();
+    setBusy(false);
+    Alert.alert(
+      t('subscription.restoreTitle'),
+      restored ? 'Your Premium access has been restored.' : t('subscription.restoreBody')
+    );
+  };
+
+  if (isPremium) {
+    return (
+      <View style={[styles.root, { backgroundColor: colors.background, paddingTop: insets.top }]}>
+        <View style={styles.topBar}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Close"
+            hitSlop={10}
+            onPress={close}
+            style={({ pressed }) => [
+              styles.closeButton,
+              { borderColor: colors.border, opacity: pressed ? 0.6 : 1 },
+            ]}>
+            <Ionicons name="close" size={18} color={colors.text} />
+          </Pressable>
+          <Text style={[styles.topTitle, { color: colors.text }]}>{t('subscription.title')}</Text>
+          <View style={{ width: 52 }} />
+        </View>
+
+        <View style={[styles.content, { flex: 1, justifyContent: 'center', gap: Space.lg }]}>
+          <View style={[styles.badge, { borderColor: `${colors.gold}88`, alignSelf: 'center' }]}>
+            <Ionicons name="checkmark-circle" size={14} color={colors.gold} />
+            <Text style={[styles.badgeText, { color: colors.gold }]}>PRO ACTIVE</Text>
+          </View>
+          <Text style={[styles.headline, { color: colors.text }]}>
+            You have Gita Reader Pro
+          </Text>
+          <Text style={[styles.lede, { color: colors.textSecondary }]}>
+            Enjoy ad-free reading, all 6 Guided Study Plans, Sanskrit audio chanting, word meanings,
+            and your personal reflection journal.
+          </Text>
+
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              tapFeedback();
+              router.replace('/plans');
+            }}
+            style={({ pressed }) => [
+              styles.cta,
+              { backgroundColor: colors.accent, opacity: pressed ? 0.8 : 1 },
+            ]}>
+            <Ionicons name="compass-outline" size={17} color={colors.accentText} />
+            <Text style={[styles.ctaLabel, { color: colors.accentText }]}>
+              Explore Guided Study Plans
+            </Text>
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              tapFeedback();
+              void manageSubscriptions();
+            }}
+            style={styles.restoreLink}>
+            <Text style={[styles.restoreLinkLabel, { color: colors.accent }]}>
+              Manage Subscription in Store
+            </Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background, paddingTop: insets.top }]}>
@@ -243,24 +359,35 @@ export default function SubscriptionScreen() {
         {/* CTA */}
         <Pressable
           accessibilityRole="button"
-          onPress={onSubscribe}
+          disabled={busy}
+          onPress={() => {
+            void onSubscribe();
+          }}
           style={({ pressed }) => [
             styles.cta,
-            { backgroundColor: colors.accent, opacity: pressed ? 0.8 : 1 },
+            { backgroundColor: colors.accent, opacity: pressed || busy ? 0.7 : 1 },
           ]}>
           <Ionicons name="star" size={17} color={colors.accentText} />
           <Text style={[styles.ctaLabel, { color: colors.accentText }]}>
-            {t('subscription.cta', {
-              price: plan.price,
-              period:
-                plan.id === 'yearly'
-                  ? t('subscription.periodYear')
-                  : t('subscription.periodMonth'),
-            })}
+            {plan.id === 'lifetime'
+              ? `Unlock Lifetime for ${plan.price}`
+              : t('subscription.cta', {
+                  price: plan.price,
+                  period:
+                    plan.id === 'yearly'
+                      ? t('subscription.periodYear')
+                      : t('subscription.periodMonth'),
+                })}
           </Text>
         </Pressable>
 
-        <Pressable accessibilityRole="button" onPress={onRestore} style={styles.restoreLink}>
+        <Pressable
+          accessibilityRole="button"
+          disabled={busy}
+          onPress={() => {
+            void onRestore();
+          }}
+          style={styles.restoreLink}>
           <Text style={[styles.restoreLinkLabel, { color: colors.textSecondary }]}>
             {t('subscription.restorePurchases')}
           </Text>

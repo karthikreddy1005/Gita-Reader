@@ -270,6 +270,33 @@ export default function HomeScreen() {
           </View>
         </Pressable>
 
+        {/* Guided Study Plans ---------------------------------------------- */}
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            tapFeedback();
+            router.push('/plans');
+          }}
+          style={({ pressed }) => [
+            styles.card,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+              opacity: pressed ? 0.78 : 1,
+            },
+          ]}>
+          <View style={styles.cardTopRow}>
+            <Text style={[styles.eyebrow, { color: colors.accent }]}>GUIDED STUDY PLANS</Text>
+            <Ionicons name="arrow-forward" size={15} color={colors.accent} />
+          </View>
+          <Text style={[styles.cardTitle, { color: colors.text, fontSize: 19 }]}>
+            Calm, Purpose, Focus & Healing
+          </Text>
+          <Text style={[styles.cardSubtitle, { color: colors.textSecondary }]}>
+            6 multi-day paths with explanations, audio chanting & reflection journal
+          </Text>
+        </Pressable>
+
         {/* Shloka of the day ----------------------------------------------- */}
         <View style={styles.sectionHeader}>
           <Text style={[styles.sectionTitle, { color: colors.text }]}>

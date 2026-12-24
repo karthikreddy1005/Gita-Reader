@@ -25,9 +25,17 @@ export type LastRead = {
   at: number;
 };
 
+export type VerseNote = {
+  ref: string;
+  text: string;
+  updatedAt: number;
+};
+
 type LibraryState = {
   highlights: Record<string, Highlight>;
   bookmarks: Record<string, number>;
+  notes: Record<string, VerseNote>;
+  completedPlanDays: Record<string, number[]>;
   read: Record<string, number>;
   /** Local calendar date ("YYYY-MM-DD") -> unique verse refs read on that day. */
   dailyReads: Record<string, string[]>;
@@ -37,6 +45,8 @@ type LibraryState = {
   setHighlight: (ref: string, color: HighlightColorId) => void;
   clearHighlight: (ref: string) => void;
   toggleBookmark: (ref: string) => void;
+  setNote: (ref: string, text: string) => void;
+  togglePlanDay: (planId: string, day: number) => void;
   markRead: (ref: string) => void;
   setLastRead: (chapter: number, verse: number) => void;
   reset: () => void;
@@ -48,6 +58,8 @@ export const useLibrary = create<LibraryState>()(
     (set) => ({
       highlights: {},
       bookmarks: {},
+      notes: {},
+      completedPlanDays: {},
       read: {},
       dailyReads: {},
       lastRead: null,
@@ -73,6 +85,26 @@ export const useLibrary = create<LibraryState>()(
           return { bookmarks: next };
         }),
 
+      setNote: (ref, text) =>
+        set((state) => {
+          const trimmed = text.trim();
+          const next = { ...state.notes };
+          if (!trimmed) delete next[ref];
+          else next[ref] = { ref, text: trimmed, updatedAt: Date.now() };
+          return { notes: next };
+        }),
+
+      togglePlanDay: (planId, day) =>
+        set((state) => {
+          const current = state.completedPlanDays[planId] ?? [];
+          const nextDays = current.includes(day)
+            ? current.filter((d) => d !== day)
+            : [...current, day].sort((a, b) => a - b);
+          return {
+            completedPlanDays: { ...state.completedPlanDays, [planId]: nextDays },
+          };
+        }),
+
       markRead: (ref) =>
         set((state) => {
           const now = Date.now();
@@ -96,7 +128,16 @@ export const useLibrary = create<LibraryState>()(
           lastRead: { chapter, verse, ref: `${chapter}.${verse}`, at: Date.now() },
         }),
 
-      reset: () => set({ highlights: {}, bookmarks: {}, read: {}, dailyReads: {}, lastRead: null }),
+      reset: () =>
+        set({
+          highlights: {},
+          bookmarks: {},
+          notes: {},
+          completedPlanDays: {},
+          read: {},
+          dailyReads: {},
+          lastRead: null,
+        }),
 
       setHydrated: (hydrated) => set({ hydrated }),
     }),
@@ -142,4 +183,12 @@ export function selectTotalHighlights(state: LibraryState): number {
 
 export function selectTotalBookmarks(state: LibraryState): number {
   return Object.keys(state.bookmarks).length;
+}
+
+export function selectTotalNotes(state: LibraryState): number {
+  return Object.keys(state.notes).length;
+}
+
+export function selectPlanCompletedCount(state: LibraryState, planId: string): number {
+  return state.completedPlanDays[planId]?.length ?? 0;
 }

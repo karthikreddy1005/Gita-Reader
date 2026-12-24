@@ -9,6 +9,15 @@ import { getChapter, getVersesForChapter } from '@/data';
 import { FontFamily, Layout, Radius, Space } from '@/constants/theme';
 import { useReadingTheme } from '@/hooks/use-reading-theme';
 import { useT } from '@/i18n';
+import {
+  PLAYBACK_SPEEDS,
+  playVerseQueue,
+  setPlaybackSpeed,
+  skipNextInQueue,
+  skipPrevInQueue,
+  stopAudio,
+  useAudioState,
+} from '@/lib/audio';
 import { maybeShowChapterInterstitial } from '@/lib/full-screen-ads';
 import { tapFeedback } from '@/lib/haptics';
 import { useLibrary } from '@/store/library';
@@ -27,6 +36,20 @@ export default function ChapterScreen() {
 
   const markRead = useLibrary((state) => state.markRead);
   const setLastRead = useLibrary((state) => state.setLastRead);
+
+  const audioActiveRef = useAudioState((state) => state.activeRef);
+  const audioPlaying = useAudioState((state) => state.playing);
+  const audioSpeed = useAudioState((state) => state.speed);
+  const audioQueueLen = useAudioState((state) => state.queue.length);
+  const isChapterAudioActive = Boolean(
+    audioQueueLen > 0 && audioActiveRef?.startsWith(`${chapterNumber}.`)
+  );
+
+  const cycleSpeed = () => {
+    tapFeedback();
+    const idx = PLAYBACK_SPEEDS.indexOf(audioSpeed);
+    setPlaybackSpeed(PLAYBACK_SPEEDS[(idx + 1) % PLAYBACK_SPEEDS.length]);
+  };
 
   const targetVerse = params.verse ? Number(params.verse) : undefined;
 
@@ -133,6 +156,70 @@ export default function ChapterScreen() {
                 </Text>
               </View>
             </View>
+
+            {verses.length > 0 ? (
+              <View
+                style={[
+                  styles.audioBar,
+                  { backgroundColor: colors.surface, borderColor: colors.border },
+                ]}>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    tapFeedback();
+                    if (isChapterAudioActive && audioPlaying) {
+                      void stopAudio();
+                    } else {
+                      void playVerseQueue(verses, 0);
+                    }
+                  }}
+                  style={[styles.audioPlayBtn, { backgroundColor: colors.accent }]}>
+                  <Ionicons
+                    name={isChapterAudioActive && audioPlaying ? 'stop' : 'play'}
+                    size={15}
+                    color={colors.accentText}
+                  />
+                  <Text style={[styles.audioPlayText, { color: colors.accentText }]}>
+                    {isChapterAudioActive && audioPlaying ? `Playing ${audioActiveRef}` : 'Listen to Chapter'}
+                  </Text>
+                </Pressable>
+
+                <View style={styles.audioControls}>
+                  {isChapterAudioActive ? (
+                    <>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Previous verse"
+                        hitSlop={8}
+                        onPress={() => {
+                          tapFeedback();
+                          void skipPrevInQueue();
+                        }}>
+                        <Ionicons name="play-skip-back" size={18} color={colors.textSecondary} />
+                      </Pressable>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Next verse"
+                        hitSlop={8}
+                        onPress={() => {
+                          tapFeedback();
+                          void skipNextInQueue();
+                        }}>
+                        <Ionicons name="play-skip-forward" size={18} color={colors.textSecondary} />
+                      </Pressable>
+                    </>
+                  ) : null}
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={cycleSpeed}
+                    style={[styles.speedChip, { backgroundColor: colors.surfaceAlt }]}>
+                    <Text style={[styles.speedText, { color: colors.textSecondary }]}>
+                      {audioSpeed}x
+                    </Text>
+                  </Pressable>
+                </View>
+              </View>
+            ) : null}
           </View>
         }
         renderItem={({ item }) => <VerseCard verse={item} />}
@@ -228,4 +315,29 @@ const styles = StyleSheet.create({
   nextText: { flex: 1, gap: 3 },
   nextLabel: { fontFamily: FontFamily.uiSemibold, fontSize: 10.5, letterSpacing: 1 },
   nextTitle: { fontFamily: FontFamily.uiSemibold, fontSize: 15 },
+  audioBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Space.sm,
+    padding: Space.sm + 2,
+    borderRadius: Radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  audioPlayBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: Space.md,
+    paddingVertical: 8,
+    borderRadius: Radius.pill,
+  },
+  audioPlayText: { fontFamily: FontFamily.uiSemibold, fontSize: 12.5 },
+  audioControls: { flexDirection: 'row', alignItems: 'center', gap: Space.md },
+  speedChip: {
+    paddingHorizontal: Space.sm + 2,
+    paddingVertical: 5,
+    borderRadius: Radius.pill,
+  },
+  speedText: { fontFamily: FontFamily.uiSemibold, fontSize: 11.5 },
 });

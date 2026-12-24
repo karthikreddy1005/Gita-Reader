@@ -25,6 +25,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useReadingTheme } from '@/hooks/use-reading-theme';
 import { startAds, useAdsReady } from '@/lib/ads';
+import { syncPremiumEntitlement } from '@/lib/billing';
 import { startFullScreenAds } from '@/lib/full-screen-ads';
 import {
   isTelemetryAllowed,
@@ -75,6 +76,7 @@ export default function RootLayout() {
   useEffect(() => {
     startAds();
     startFullScreenAds();
+    void syncPremiumEntitlement();
   }, []);
 
   const analyticsEnabled = useSettings((state) => state.analyticsEnabled);

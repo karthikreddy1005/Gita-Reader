@@ -35,13 +35,15 @@ export function getTextSize(id: string | undefined): TextSizeOption {
 // ---------------------------------------------------------------------------
 // Translations
 //
-// Every entry here must be public domain. Sanskrit is PD by age; these English
-// renderings are all 18th/19th century. Anything modern (Prabhupada/BBT,
-// Gita Press, Radhakrishnan) needs a licence and must not be added until one is
-// in hand — see BHAGAVAD_GITA_APP_RESEARCH.md, "Content accuracy".
+// Every entry here must be public domain or clearly attributed with verified
+// rights. Sanskrit is PD by age; Arnold/Telang/Wilkins are 18th/19th century
+// global PD; Shri Purohit Swami (1935, d. 1941) is PD in India (since 2001) and
+// the UK (since 2011; US term ends Jan 2031). Anything still under active
+// commercial copyright (Prabhupada/BBT, Gita Press, Radhakrishnan, Sivananda)
+// must not be added without a licence.
 // ---------------------------------------------------------------------------
 
-export type TranslationId = 'editorial' | 'arnold' | 'telang' | 'wilkins' | 'none';
+export type TranslationId = 'editorial' | 'purohit' | 'arnold' | 'telang' | 'wilkins' | 'none';
 
 export type TranslationOption = {
   id: TranslationId;
@@ -55,7 +57,14 @@ export const TRANSLATIONS: TranslationOption[] = [
   {
     id: 'editorial',
     name: 'Plain English',
-    subtitle: 'Working draft — pending review',
+    subtitle: 'Curated modern draft (43 key verses; others use Purohit Swami)',
+    badge: 'EN',
+  },
+  {
+    id: 'purohit',
+    name: 'Shri Purohit Swami',
+    subtitle: 'The Geeta — all 700 verses (PD in India & UK)',
+    year: 1935,
     badge: 'EN',
   },
   {
@@ -87,7 +96,7 @@ export const TRANSLATIONS: TranslationOption[] = [
   },
 ];
 
-export const DEFAULT_TRANSLATION: TranslationId = 'editorial';
+export const DEFAULT_TRANSLATION: TranslationId = 'purohit';
 
 export function getTranslation(id: string | undefined): TranslationOption {
   return TRANSLATIONS.find((t) => t.id === id) ?? TRANSLATIONS[0];

@@ -29,6 +29,10 @@ export type Verse = {
   devanagari: string;
   iast: string;
   translations: Partial<Record<TranslationId, string>>;
+  /** Optional word-by-word Sanskrit-to-English gloss string. */
+  wordMeanings?: string;
+  /** Optional remote MP3 URL for traditional Sanskrit verse recitation. */
+  audioUrl?: string;
 };
 
 type SeedRow = [

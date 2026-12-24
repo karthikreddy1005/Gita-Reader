@@ -14,17 +14,18 @@ import { useSettings } from '@/store/settings';
  * Full-screen ads: an interstitial between chapters and an opt-in rewarded ad
  * that turns ads off for a day. Neither ever appears while a chapter is open.
  *
- * Debug builds always use Google's test units. Release builds read the real
- * units from EXPO_PUBLIC_ADMOB_* and fall back to test units until those exist,
- * so a release build can never show a live ad from the wrong account.
+ * Debug builds always use Google's test units. Release builds use the real
+ * Gita Reader AdMob units (overridable via EXPO_PUBLIC_ADMOB_* env vars).
  */
 export const fullScreenUnitIds = {
   interstitial: __DEV__
     ? TestIds.INTERSTITIAL
-    : (process.env.EXPO_PUBLIC_ADMOB_CHAPTER_INTERSTITIAL_ID ?? TestIds.INTERSTITIAL),
+    : (process.env.EXPO_PUBLIC_ADMOB_CHAPTER_INTERSTITIAL_ID ??
+      'ca-app-pub-1830143198859206/6079551431'),
   rewarded: __DEV__
     ? TestIds.REWARDED
-    : (process.env.EXPO_PUBLIC_ADMOB_AD_FREE_REWARDED_ID ?? TestIds.REWARDED),
+    : (process.env.EXPO_PUBLIC_ADMOB_AD_FREE_REWARDED_ID ??
+      'ca-app-pub-1830143198859206/4307304768'),
 };
 
 /** Chapter opens before the first interstitial, and between later ones. */
